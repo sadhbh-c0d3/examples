@@ -1,7 +1,3 @@
-// create struct in main and launch a jthread to read from it
-// modify the struct before launching, modify after jthread joins
-// show race condition if modify while jthread in-flight
-
 #include <cstdio>
 #include <thread>
 #include <chrono>
