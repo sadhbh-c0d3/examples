@@ -6,11 +6,13 @@
 #include <string>
 #include <thread>
 
+#define NOINLINE __attribute__((noinline))
+
 struct Foo {
     std::string val;
 };
 
-std::string foo_bad() {
+NOINLINE std::string foo_bad() {
     Foo foo{"10"};
     {
         auto h = std::jthread([&]() { foo.val += "2"; });
@@ -19,7 +21,7 @@ std::string foo_bad() {
     return foo.val;
 }
 
-std::string foo() {
+NOINLINE std::string foo() {
     Foo foo{"10"};
     {
         foo.val += "1";
@@ -29,7 +31,7 @@ std::string foo() {
     return foo.val;
 }
 
-std::string bar_bad() {
+NOINLINE std::string bar_bad() {
     Foo foo{"10"};
     {
         foo.val += "1";
@@ -43,7 +45,7 @@ std::string bar_bad() {
     return foo.val;
 }
 
-std::string bar() {
+NOINLINE std::string bar() {
     Foo foo{"10"};
     {
         foo.val += "1";

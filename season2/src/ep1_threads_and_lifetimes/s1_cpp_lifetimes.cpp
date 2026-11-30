@@ -1,7 +1,9 @@
 #include <cassert>
 #include <stdio.h>
 
-__attribute__((noinline)) int &foo(int x) {
+#define NOINLINE __attribute__((noinline))
+
+NOINLINE int &foo(int x) {
     // From C++23 standard onwards this won't compile.
     // "Error: initial value of reference to non-const must be an lvalue"
     int val = x;
@@ -12,13 +14,13 @@ struct Bar {
     int val;
 };
 
-__attribute__((noinline)) int &bar(Bar &bar) { return bar.val; }
+NOINLINE int &bar(Bar &bar) { return bar.val; }
 
 struct Baz {
     int &val;
 };
 
-__attribute__((noinline)) Baz baz(Bar &bar) {
+NOINLINE Baz baz(Bar &bar) {
     Baz b{bar.val};
     return b;
 }

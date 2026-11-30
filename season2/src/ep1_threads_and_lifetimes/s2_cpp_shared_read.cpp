@@ -4,6 +4,8 @@
 #include <string>
 #include <thread>
 
+#define NOINLINE __attribute__((noinline))
+
 void context_switch() {
     using namespace std::chrono_literals;
     std::this_thread::sleep_for(50ms);
@@ -13,7 +15,7 @@ struct Foo {
     std::string val;
 };
 
-__attribute__((noinline)) std::thread foo() {
+NOINLINE std::thread foo() {
     Foo foo{"10"};
     return std::thread([&]() {
         context_switch();
@@ -21,7 +23,7 @@ __attribute__((noinline)) std::thread foo() {
     });
 }
 
-__attribute__((noinline)) void bar_bad() {
+NOINLINE void bar_bad() {
     Foo foo{"10"};
     {
         std::jthread([v = std::move(foo.val)]() {
@@ -31,7 +33,7 @@ __attribute__((noinline)) void bar_bad() {
     std::print(stdout, "bar[0]: foo.val={}\n", foo.val);
 }
 
-__attribute__((noinline)) void bar() {
+NOINLINE void bar() {
     Foo foo{"10"};
     {
         std::jthread([&]() { std::print(stdout, "bar[1]: v={}\n", foo.val); });
@@ -39,7 +41,7 @@ __attribute__((noinline)) void bar() {
     std::print(stdout, "bar[0]: foo.val={}\n", foo.val);
 }
 
-__attribute__((noinline)) void baz_bad() {
+NOINLINE void baz_bad() {
     Foo foo{"10"};
 
     auto h1 = std::jthread([f = std::move(foo)]() {
@@ -52,7 +54,7 @@ __attribute__((noinline)) void baz_bad() {
     });
 }
 
-__attribute__((noinline)) void baz() {
+NOINLINE void baz() {
     Foo foo{"10"};
 
     auto h1 = std::jthread(
@@ -64,7 +66,7 @@ __attribute__((noinline)) void baz() {
     });
 }
 
-__attribute__((noinline)) std::array<std::string, 4> baf_bad() {
+NOINLINE std::array<std::string, 4> baf_bad() {
     Foo foo{"10"};
     std::array<std::string, 4> res;
     std::array<std::jthread, 4> threads;
@@ -76,7 +78,7 @@ __attribute__((noinline)) std::array<std::string, 4> baf_bad() {
     return res;
 }
 
-__attribute__((noinline)) std::array<std::string, 4> baf() {
+NOINLINE std::array<std::string, 4> baf() {
     Foo foo{"10"};
     std::array<std::string, 4> res;
     std::array<std::jthread, 4> threads;

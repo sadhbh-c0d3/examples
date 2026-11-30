@@ -9,6 +9,8 @@
 #include <string>
 #include <thread>
 
+#define NOINLINE __attribute__((noinline))
+
 void context_switch() {
     using namespace std::chrono_literals;
     std::this_thread::sleep_for(50ms);
@@ -18,7 +20,7 @@ struct Foo {
     std::string val;
 };
 
-__attribute__((noinline)) std::thread foo_bad() {
+NOINLINE std::thread foo_bad() {
     Foo const foo{"10"};
     return std::thread([&]() {
         context_switch();
@@ -26,7 +28,7 @@ __attribute__((noinline)) std::thread foo_bad() {
     });
 }
 
-__attribute__((noinline)) std::thread foo() {
+NOINLINE std::thread foo() {
     Foo const foo{"10"};
     return std::thread([val = std::move(foo.val)]() {
         context_switch();
@@ -34,7 +36,7 @@ __attribute__((noinline)) std::thread foo() {
     });
 }
 
-__attribute__((noinline)) std::tuple<std::thread, std::thread> bar_bad() {
+NOINLINE std::tuple<std::thread, std::thread> bar_bad() {
     Foo const foo{"10"};
 
     return {std::thread([val = std::move(foo.val)]() {
@@ -47,7 +49,7 @@ __attribute__((noinline)) std::tuple<std::thread, std::thread> bar_bad() {
             })};
 }
 
-__attribute__((noinline)) std::tuple<std::thread, std::thread> bar() {
+NOINLINE std::tuple<std::thread, std::thread> bar() {
     auto const foo = std::make_shared<Foo>("10");
 
     return {std::thread([=]() {
@@ -65,9 +67,7 @@ struct Fuz {
     std::string lab;
 };
 
-__attribute__((noinline))
-std::tuple<std::thread, std::thread, std::shared_ptr<Fuz>>
-baz_bad() {
+NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<Fuz>> baz_bad() {
     auto foo = std::make_shared<Fuz>("10", "A");
 
     return {std::thread([=]() {
@@ -90,8 +90,7 @@ struct FuzMutex {
     std::mutex m{};
 };
 
-__attribute__((noinline))
-std::tuple<std::thread, std::thread, std::shared_ptr<FuzMutex>>
+NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<FuzMutex>>
 baz_sync() {
     auto foo = std::make_shared<FuzMutex>(Fuz{"10", "A"});
 
@@ -117,8 +116,7 @@ struct FuzRwLock {
     std::shared_mutex m{};
 };
 
-__attribute__((noinline))
-std::tuple<std::thread, std::thread, std::shared_ptr<FuzRwLock>>
+NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<FuzRwLock>>
 baz_rw() {
     auto foo = std::make_shared<FuzRwLock>(Fuz{"10", "A"});
 
@@ -203,8 +201,7 @@ class FuzSwap {
     std::shared_mutex mutable m_mutex;
 };
 
-__attribute__((noinline))
-std::tuple<std::thread, std::thread, std::shared_ptr<FuzSwap>>
+NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<FuzSwap>>
 baz_swap() {
     auto foo =
         std::make_shared<FuzSwap>(std::make_shared<Fuz const>("10", "A"));
