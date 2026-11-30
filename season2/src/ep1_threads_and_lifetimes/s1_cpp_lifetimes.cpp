@@ -1,37 +1,29 @@
 #include <cassert>
 #include <stdio.h>
 
-__attribute__((noinline)) int &foo(int x)
-{
+__attribute__((noinline)) int &foo(int x) {
     // From C++23 standard onwards this won't compile.
     // "Error: initial value of reference to non-const must be an lvalue"
     int val = x;
     return val;
 }
 
-struct Bar
-{
+struct Bar {
     int val;
 };
 
-__attribute__((noinline)) int &bar(Bar &bar)
-{
-    return bar.val;
-}
+__attribute__((noinline)) int &bar(Bar &bar) { return bar.val; }
 
-struct Baz
-{
+struct Baz {
     int &val;
 };
 
-__attribute__((noinline)) Baz baz(Bar &bar)
-{
+__attribute__((noinline)) Baz baz(Bar &bar) {
     Baz b{bar.val};
     return b;
 }
 
-void test_foo()
-{
+void test_foo() {
     // Bad - undefined behaviour: function returns a reference to local value
     auto &v = foo(10);
     auto &w = foo(11);
@@ -41,8 +33,7 @@ void test_foo()
     assert(&v == &w);
 }
 
-void test_bar()
-{
+void test_bar() {
     // Good - function returns a reference to a field in a local struct
     Bar b{10};
     Bar c{11};
@@ -54,9 +45,9 @@ void test_bar()
     assert(w == 11);
 }
 
-void test_baz()
-{
-    // Good - function returns a struct holding a reference to a field in local struct
+void test_baz() {
+    // Good - function returns a struct holding a reference to a field in local
+    // struct
     Bar b{10};
     Bar c{11};
     auto z = baz(b);
@@ -67,8 +58,7 @@ void test_baz()
     assert(x.val == 11);
 }
 
-int main()
-{
+int main() {
     test_foo();
     test_bar();
     test_baz();
