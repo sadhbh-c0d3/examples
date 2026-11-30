@@ -3,6 +3,8 @@
 
 __attribute__((noinline)) int &foo(int x)
 {
+    // From C++23 standard onwards this won't compile.
+    // "Error: initial value of reference to non-const must be an lvalue"
     int val = x;
     return val;
 }
