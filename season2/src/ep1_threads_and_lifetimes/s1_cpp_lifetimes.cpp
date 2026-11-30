@@ -32,6 +32,7 @@ __attribute__((noinline)) Baz baz(Bar &bar)
 
 void test_foo()
 {
+    // Bad - undefined behaviour: function returns a reference to local value
     auto &v = foo(10);
     auto &w = foo(11);
 
@@ -42,6 +43,7 @@ void test_foo()
 
 void test_bar()
 {
+    // Good - function returns a reference to a field in a local struct
     Bar b{10};
     Bar c{11};
     auto &v = bar(b);
@@ -54,6 +56,7 @@ void test_bar()
 
 void test_baz()
 {
+    // Good - function returns a struct holding a reference to a field in local struct
     Bar b{10};
     Bar c{11};
     auto z = baz(b);

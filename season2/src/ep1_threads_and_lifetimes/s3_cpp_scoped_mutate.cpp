@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <thread>
 #include <mutex>
-#include <chrono>
 #include <string>
 #include <print>
 
@@ -59,14 +58,14 @@ std::string bar()
         std::mutex m;
         auto h1 = std::jthread([&m, &foo]() mutable
                                {
-                                std::unique_lock lk{m};
+                                std::scoped_lock lk{m};
                                 foo.val += "2"; });
         auto h2 = std::jthread([&m, &foo]() mutable
                                {
-                                std::unique_lock lk{m};
+                                std::scoped_lock lk{m};
                                 foo.val += "3"; });
         {
-            std::unique_lock lk{m};
+            std::scoped_lock lk{m};
             foo.val += "4";
         }
     }
@@ -76,10 +75,13 @@ std::string bar()
 
 void test_foo()
 {
+    // Race condition - two threads modify value concurrently
     auto res_bad = foo_bad();
+    
+    // Correct - value on local stack is modified before thread starts, in the thread, and after thread exists
     auto res = foo();
 
-    std::print(stdout, "foo: res_bad={}\n", res_bad);
+    std::print(stdout, "foo(bad): res_bad={}\n", res_bad);
     std::print(stdout, "foo: res={}\n", res);
 
     assert(res == "10123");
@@ -87,10 +89,13 @@ void test_foo()
 
 void test_bar()
 {
+    // Race condition - three threads modify value concurrently
     auto res_bad = bar_bad();
+
+    // Correct - value on local stack is safely modified under lock by current thread and two other threads
     auto res = bar();
 
-    std::print(stdout, "bar: res_bad={}\n", res_bad);
+    std::print(stdout, "bar(bad): res_bad={}\n", res_bad);
     std::print(stdout, "bar: res={}\n", res);
 
     std::ranges::sort(res);

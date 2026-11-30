@@ -4,6 +4,12 @@
 #include <string>
 #include <print>
 
+void context_switch()
+{
+    using namespace std::chrono_literals;
+    std::this_thread::sleep_for(50ms);
+}
+
 struct Foo
 {
     std::string val;
@@ -15,8 +21,7 @@ __attribute__((noinline)) std::thread foo()
     return std::thread(
         [&]()
         {
-            using namespace std::chrono_literals;
-            std::this_thread::sleep_for(1s);
+            context_switch();
             std::print(stdout, "foo[1]: val={}\n", foo.val);
         });
 }
@@ -56,8 +61,7 @@ __attribute__((noinline)) void baz_bad()
 
     auto h2 = std::jthread([=]()
                            {
-            using namespace std::chrono_literals;
-            std::this_thread::sleep_for(1s);
+            context_switch();
         std::print(stdout, "baz[2]: val={}\n", foo.val + "2"); });
 }
 
@@ -70,8 +74,7 @@ __attribute__((noinline)) void baz()
 
     auto h2 = std::jthread([&]()
                            {
-            using namespace std::chrono_literals;
-            std::this_thread::sleep_for(1s);
+            context_switch();
         std::print(stdout, "baz[2]: val={}\n", foo.val + "2"); });
 }
 
@@ -104,24 +107,32 @@ __attribute__((noinline)) std::array<std::string, 4> baf()
 
 void test_foo()
 {
+    // Bad - thread reads a value from a stack frame that is gone
     auto h = foo();
     h.join();
 }
 
 void test_bar()
 {
+    // Bad - main thread reads local value that was moved into thread
     bar_bad();
+    
+    // Good - scoped thread reads value from local stack before frame is gone
     bar();
 }
 
 void test_baz()
 {
+    // Bad - second thread reads value that was moved to first thread
     baz_bad();
+
+    // Good - two scoped threads read value from local stack before frame is gone
     baz();
 }
 
 void test_baf_bad()
 {
+    // Bad - scoped threads read same local value moved multiple times to threads
     auto res = baf_bad();
     for (size_t i = 0; i != res.size(); ++i)
     {
@@ -131,6 +142,7 @@ void test_baf_bad()
 
 void test_baf()
 {
+    // Good - scoped threads read reference to same value on stack before frame is gone
     auto res = baf();
 
     for (size_t i = 0; i != res.size(); ++i)
