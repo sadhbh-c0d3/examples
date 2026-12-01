@@ -116,7 +116,7 @@ struct FuzRwLock {
     std::shared_mutex m{};
 };
 
-NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<FuzRwLock>>
+NOINLINE std::tuple<std::thread, std::thread, std::thread, std::thread, std::shared_ptr<FuzRwLock>>
 baz_rw() {
     auto foo = std::make_shared<FuzRwLock>(Fuz{"10", "A"});
 
@@ -131,14 +131,24 @@ baz_rw() {
                 std::print(stdout, "baz: val={}\n", foo->fuz.val + "1");
             }),
             std::thread([=]() {
-                context_switch();
                 {
                     std::unique_lock lk{foo->m};
                     foo->fuz.val += "9";
                     foo->fuz.lab += "B";
                 }
+                context_switch();
                 std::shared_lock lk{foo->m};
                 std::print(stdout, "baz: val={}\n", foo->fuz.val + "2");
+            }),
+            std::thread([=]() {
+                context_switch();
+                std::shared_lock lk{foo->m};
+                std::print(stdout, "baz: val={}\n", foo->fuz.val + "3");
+            }),
+            std::thread([=]() {
+                std::shared_lock lk{foo->m};
+                context_switch();
+                std::print(stdout, "baz: val={}\n", foo->fuz.val + "4");
             }),
             foo};
 }
@@ -201,7 +211,8 @@ class FuzSwap {
     std::shared_mutex mutable m_mutex;
 };
 
-NOINLINE std::tuple<std::thread, std::thread, std::shared_ptr<FuzSwap>>
+NOINLINE std::tuple<std::thread, std::thread, std::thread, std::thread,
+                    std::shared_ptr<FuzSwap>>
 baz_swap() {
     auto foo =
         std::make_shared<FuzSwap>(std::make_shared<Fuz const>("10", "A"));
@@ -219,16 +230,26 @@ baz_swap() {
                 }
             }),
             std::thread([=]() {
-                context_switch();
                 for (;;) {
                     auto fuz = foo->load();
                     auto new_fuz =
                         std::make_shared<Fuz>(fuz->val + "9", fuz->lab + "B");
+                    context_switch();
                     if (foo->compare_exchange(fuz, new_fuz)) {
                         std::print(stdout, "baz: val={}\n", fuz->val + "2");
                         break;
                     }
                 }
+            }),
+            std::thread([=]() {
+                context_switch();
+                auto fuz = foo->load();
+                std::print(stdout, "baz: val={}\n", fuz->val + "3");
+            }),
+            std::thread([=]() {
+                auto fuz = foo->load();
+                context_switch();
+                std::print(stdout, "baz: val={}\n", fuz->val + "4");
             }),
             foo};
 }
@@ -273,17 +294,21 @@ void test_baz() {
                foo->fuz.lab);
 
     // Access serialized on writes, permits parallel reads
-    auto [h_rw_1, h_rw_2, foo_rw] = baz_rw();
+    auto [h_rw_1, h_rw_2, h_rw_3, h_rw_4, foo_rw] = baz_rw();
     h_rw_1.join();
     h_rw_2.join();
+    h_rw_3.join();
+    h_rw_4.join();
 
     std::print(stdout, "baz(rw): foo.val={}, foo.lab={}\n", foo_rw->fuz.val,
                foo_rw->fuz.lab);
 
     // Access fully parallel
-    auto [h_swap_1, h_swap_2, foo_swap] = baz_swap();
+    auto [h_swap_1, h_swap_2, h_swap_3, h_swap_4, foo_swap] = baz_swap();
     h_swap_1.join();
     h_swap_2.join();
+    h_swap_3.join();
+    h_swap_4.join();
 
     auto fuz = foo_swap->load();
     std::print(stdout, "baz(swap): foo.val={}, foo.lab={}\n", fuz->val,
