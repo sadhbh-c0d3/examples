@@ -1,0 +1,12 @@
+[package]
+name = "season2"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+with_errors=[]
+with_warnings=[]
+
+[dependencies]
+arc-swap = "1.9.5"
+parking_lot = "0.12.5"
