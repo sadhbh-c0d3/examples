@@ -12,7 +12,7 @@ pub fn foo() -> JoinHandle<String> {
     let foo = Foo {
         val: String::from("10"),
     };
-    thread::spawn(|| foo.val)
+    thread::spawn(|| foo.val.to_owned())
 }
 
 #[cfg(not(feature = "with_errors"))]
